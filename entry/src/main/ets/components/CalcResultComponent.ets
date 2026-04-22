@@ -1,10 +1,11 @@
-import { AnyUnit, converters } from '../utils/UnitUtils';
+import { AnyUnit } from '../utils/UnitUtils';
 import { UnitButton } from './UnitButton';
 
 @Component
 export struct CalcResultComponent {
   @Prop fromNumber: string;
   @Prop toNumber: string;
+  @Prop isFavorite: boolean;
   @Link fromUnit: AnyUnit;
   @Link toUnit: AnyUnit;
   @Link unitCategory: string;
@@ -14,43 +15,69 @@ export struct CalcResultComponent {
   };
   onToUnitClicked: () => void = () => {
   };
-
-  onUnitChanged() {
-    const converter = converters.find(entry =>
-    entry.units.includes(this.fromUnit) && entry.units.includes(this.toUnit)
-    );
-    if (converter) {
-      this.unitCategory = converter?.category ?? converters[0].category;
-    }
-  }
+  onSwapUnits: () => void = () => {
+  };
+  onResultTap: () => void = () => {
+  };
+  onHistoryTap: () => void = () => {
+  };
+  onFavoriteTap: () => void = () => {
+  };
 
   build() {
     Column({ space: '4vp' }) {
-      Button() {
-        Text(this.unitCategory)
-          .fontColor(Color.Black)
-          .textAlign(TextAlign.Center)
-          .maxFontSize('20fp')
-          .minFontSize('8fp')
-          .layoutWeight(1)
-          .textOverflow({ overflow: TextOverflow.Ellipsis })
-          .maxLines(1)
-          .width('70vp')
-      }
-      .onClick(this.onUnitCatClicked)
-      .focusable(true)
-      .focusOnTouch(true)
-      .width('100%')
-      .height('26vp')
-      .backgroundColor('#ffa4cba1')
+      Row({ space: '4vp' }) {
+        Button() {
+          Text('⟲')
+            .fontSize('16fp')
+            .fontColor(Color.Black)
+            .textAlign(TextAlign.Center)
+        }
+        .width('26vp')
+        .height('26vp')
+        .borderRadius('13vp')
+        .backgroundColor('#ffe5d4a1')
+        .onClick(this.onHistoryTap)
+        .clickEffect({ level: ClickEffectLevel.HEAVY, scale: 0.9 })
 
+        Button() {
+          Text(this.unitCategory)
+            .fontColor(Color.Black)
+            .textAlign(TextAlign.Center)
+            .maxFontSize('18fp')
+            .minFontSize('8fp')
+            .textOverflow({ overflow: TextOverflow.Ellipsis })
+            .maxLines(1)
+        }
+        .layoutWeight(1)
+        .height('26vp')
+        .backgroundColor('#ffa4cba1')
+        .onClick(this.onUnitCatClicked)
+        .clickEffect({ level: ClickEffectLevel.HEAVY, scale: 0.95 })
+
+        Button() {
+          Text(this.isFavorite ? '★' : '☆')
+            .fontSize('16fp')
+            .fontColor(Color.Black)
+            .textAlign(TextAlign.Center)
+        }
+        .width('26vp')
+        .height('26vp')
+        .borderRadius('13vp')
+        .backgroundColor('#ffe5d4a1')
+        .onClick(this.onFavoriteTap)
+        .clickEffect({ level: ClickEffectLevel.HEAVY, scale: 0.9 })
+      }
+      .width('100%')
+      .padding({ left: '8vp', right: '8vp' })
+      .justifyContent(FlexAlign.SpaceBetween)
 
       Row({ space: '2vp' }) {
         UnitButton({
           unit: this.fromUnit,
           onUnitClicked: this.onFromUnitClicked
         })
-        Text(this.fromNumber.toString())
+        Text(this.fromNumber)
           .textAlign(TextAlign.Start)
           .maxFontSize('20fp')
           .minFontSize('10fp')
@@ -58,27 +85,42 @@ export struct CalcResultComponent {
           .textOverflow({ overflow: TextOverflow.Ellipsis })
           .maxLines(1)
       }
-      .padding({ left: '40vp', right: '40vp' })
+      .padding({ left: '24vp', right: '24vp' })
       .alignItems(VerticalAlign.Center)
       .justifyContent(FlexAlign.Start)
 
-      Divider()
-        .color('#ff8ab8ca')
+      Row() {
+        Button() {
+          Text('⇅')
+            .fontSize('14fp')
+            .fontColor(Color.Black)
+            .textAlign(TextAlign.Center)
+        }
+        .width('26vp')
+        .height('20vp')
+        .borderRadius('10vp')
+        .backgroundColor('#ff8ab8ca')
+        .onClick(this.onSwapUnits)
+        .clickEffect({ level: ClickEffectLevel.HEAVY, scale: 0.9 })
+      }
+      .width('100%')
+      .justifyContent(FlexAlign.Center)
 
       Row({ space: '2vp' }) {
         UnitButton({
           unit: this.toUnit,
           onUnitClicked: this.onToUnitClicked
         })
-        Text(this.toNumber.toString())
+        Text(this.toNumber)
           .textAlign(TextAlign.Start)
           .maxFontSize('20fp')
           .minFontSize('10fp')
           .layoutWeight(1)
           .textOverflow({ overflow: TextOverflow.Ellipsis })
           .maxLines(1)
+          .onClick(this.onResultTap)
       }
-      .padding({ left: '40vp', right: '40vp' })
+      .padding({ left: '24vp', right: '24vp' })
       .alignItems(VerticalAlign.Center)
       .justifyContent(FlexAlign.Start)
     }

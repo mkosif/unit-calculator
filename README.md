@@ -1,6 +1,6 @@
-> **Note:** To access all shared projects, get information about environment setup, and view other guides, please visit [Explore-In-HMOS-Wearable Index](https://github.com/Explore-In-HMOS-Wearable/hmos-index).
-
 # Unit Calculator Application
+
+> **Note:** To access all shared projects, get information about environment setup, and view other guides, please visit [Explore-In-HMOS-Wearable Index](https://github.com/Explore-In-HMOS-Wearable/hmos-index).
 
 The Unit Converter app is a lightweight and intuitive tool designed for quick and accurate unit conversions across
 various measurement categories. Whether you're handling metric or imperial systems, this app provides offline conversion with precision and ease.
