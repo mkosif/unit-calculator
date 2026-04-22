@@ -1,6 +1,8 @@
 import { CalculatorComponent } from '../components/CalculatorComponent';
 import { HistoryPage } from './HistoryPage';
 import { FavoritesPage } from './FavoritesPage';
+import { SettingsPage } from './SettingsPage';
+import { MultiResultPage } from './MultiResultPage';
 
 @Entry
 @Component
@@ -14,6 +16,10 @@ struct Index {
       HistoryPage()
     } else if (name === 'FavoritesPage') {
       FavoritesPage()
+    } else if (name === 'SettingsPage') {
+      SettingsPage()
+    } else if (name === 'MultiResultPage') {
+      MultiResultPage()
     }
   }
 

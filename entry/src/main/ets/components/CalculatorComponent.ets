@@ -1,7 +1,7 @@
 import { AnyUnit } from '../utils/UnitUtils';
 import { LengthUnit } from '../utils/UnitEnums';
 import { ConversionService } from '../services/ConversionService';
-import { PreferencesService, PrefKeys } from '../services/PreferencesService';
+import { PreferencesService, PrefKeys, CatLastUsedResult } from '../services/PreferencesService';
 import { FeedbackService } from '../services/FeedbackService';
 import { ConversionRecord } from '../models/ConversionRecord';
 import { CalcResultComponent } from './CalcResultComponent';
@@ -11,6 +11,13 @@ import { UnitPickerDialog } from './UnitPickerDialog';
 interface KeyDef {
   label: string;
   color?: ResourceColor;
+}
+
+interface PrefillData {
+  category: string;
+  fromUnit: string;
+  toUnit: string;
+  fromValue: string;
 }
 
 const KEYPAD_ROWS: KeyDef[][] = [
@@ -33,6 +40,8 @@ export struct CalculatorComponent {
   @State private pickerRange: string[] = [];
   @State private pickerSelected: number = 0;
   @StorageLink(PrefKeys.FAVORITES_JSON) @Watch('refreshFavoriteFlag') private favoritesJson: string = '[]';
+  @StorageLink(PrefKeys.PREFILL_RECORD) @Watch('onPrefillChanged') private prefillJson: string = '';
+  @StorageLink(PrefKeys.DECIMAL_PRECISION) @Watch('onPrecisionChanged') private decimalPrecision: number = 4;
   private unitCategories: string[] = ConversionService.getCategories();
   private pickerOnConfirm: (index: number, value: string) => void = () => {
   };
@@ -76,6 +85,38 @@ export struct CalculatorComponent {
     this.favorite = PreferencesService.isFavorite(key);
   }
 
+  onPrefillChanged(_propName?: string): void {
+    if (!this.prefillJson) {
+      return;
+    }
+    try {
+      const data = JSON.parse(this.prefillJson) as PrefillData;
+      if (!data || !data.category) {
+        return;
+      }
+      if (!this.unitCategories.includes(data.category)) {
+        return;
+      }
+      const units = ConversionService.getUnitsForCategory(data.category) as string[];
+      if (!units.includes(data.fromUnit) || !units.includes(data.toUnit)) {
+        return;
+      }
+      this.unitCategory = data.category;
+      this.fromUnit = data.fromUnit as AnyUnit;
+      this.toUnit = data.toUnit as AnyUnit;
+      this.fromNumber = data.fromValue;
+      this.recompute();
+      this.refreshFavoriteFlag();
+    } catch (_e) {
+      // ignore malformed payload
+    }
+    PreferencesService.clearPrefillRecord();
+  }
+
+  onPrecisionChanged(_propName?: string): void {
+    this.recompute();
+  }
+
   private recompute(): void {
     const value = Number(this.fromNumber);
     if (!isFinite(value)) {
@@ -102,6 +143,7 @@ export struct CalculatorComponent {
 
   private persistLastUsed(): void {
     PreferencesService.saveLastUsed(this.unitCategory, this.fromUnit, this.toUnit);
+    PreferencesService.saveLastUsedForCategory(this.unitCategory, this.fromUnit, this.toUnit);
   }
 
   updateFromNumber(newNum: string): void {
@@ -144,10 +186,18 @@ export struct CalculatorComponent {
       return;
     }
     this.commitHistory();
-    const defaults = ConversionService.getDefaultsForCategory(newCategory);
     this.unitCategory = newCategory;
-    this.fromUnit = defaults[0];
-    this.toUnit = defaults[1];
+    // Restore per-category last-used or fall back to defaults
+    const saved: CatLastUsedResult | undefined = PreferencesService.getLastUsedForCategory(newCategory);
+    const units = ConversionService.getUnitsForCategory(newCategory) as string[];
+    if (saved && units.includes(saved.from) && units.includes(saved.to)) {
+      this.fromUnit = saved.from as AnyUnit;
+      this.toUnit = saved.to as AnyUnit;
+    } else {
+      const defaults = ConversionService.getDefaultsForCategory(newCategory);
+      this.fromUnit = defaults[0];
+      this.toUnit = defaults[1];
+    }
     this.persistLastUsed();
     this.refreshFavoriteFlag();
     this.recompute();
@@ -275,9 +325,9 @@ export struct CalculatorComponent {
         onFavoriteTap: () => this.toggleFavorite()
       })
 
-      Column({ space: '4vp' }) {
+      Column({ space: '3vp' }) {
         ForEach(KEYPAD_ROWS, (row: KeyDef[]) => {
-          Row({ space: '4vp' }) {
+          Row({ space: '3vp' }) {
             ForEach(row, (key: KeyDef) => {
               CalcButton({
                 text: key.label,
@@ -291,11 +341,11 @@ export struct CalculatorComponent {
           .width('100%')
         }, (row: KeyDef[]) => row.map((k: KeyDef) => k.label).join('-'))
       }
-      .margin({ top: '4vp' })
-      .padding({ left: '24vp', right: '24vp' })
+      .margin({ top: '2vp' })
+      .width('78%')
     }
     .width('100%')
-    .padding({ bottom: '12vp' })
+    .padding({ bottom: '4vp' })
     .justifyContent(FlexAlign.Center)
     .alignItems(HorizontalAlign.Center)
   }

@@ -9,7 +9,7 @@ export struct CalcButton {
       Text(this.text)
         .fontColor(Color.Black)
         .textAlign(TextAlign.Center)
-        .fontSize('18fp')
+        .fontSize('14fp')
     }
     .onClick(() => {
       if (this.onBtnClick) {
@@ -20,8 +20,8 @@ export struct CalcButton {
     .focusable(true)
     .focusOnTouch(true)
     .width('100%')
-    .height('36vp')
-    .borderRadius('18vp')
+    .height('30vp')
+    .borderRadius('15vp')
     .backgroundColor(this.color ?? '#ffa4cba1')
   }
 }

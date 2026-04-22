@@ -19,14 +19,16 @@ export struct UnitPickerDialog {
   }
 
   build() {
-    Column({ space: '6vp' }) {
+    Column({ space: '8vp' }) {
+      // Title
       Text(this.title)
-        .fontSize('14fp')
+        .fontSize('13fp')
         .fontWeight(FontWeight.Bold)
-        .fontColor(Color.Black)
+        .fontColor('#ffa4cba1')
         .textAlign(TextAlign.Center)
         .width('100%')
 
+      // Picker
       TextPicker({
         range: this.range,
         selected: this.currentIdx
@@ -36,40 +38,44 @@ export struct UnitPickerDialog {
           this.currentValue = Array.isArray(value) ? value[0] : value;
         })
         .width('100%')
-        .height('120vp')
+        .height('100vp')
+        .disappearTextStyle({ color: '#88aaaaaa', font: { size: '11fp' } })
+        .textStyle({ color: '#ffcccccc', font: { size: '12fp' } })
+        .selectedTextStyle({ color: '#ffa4cba1', font: { size: '15fp', weight: FontWeight.Bold } })
 
+      // Buttons
       Row({ space: '8vp' }) {
         Button() {
-          Text('✕')
-            .fontSize('14fp')
-            .fontColor(Color.Black)
+          Text('Cancel')
+            .fontSize('12fp')
+            .fontColor('#ffaaaaaa')
         }
         .layoutWeight(1)
-        .height('30vp')
-        .backgroundColor('#ffd6ca82')
-        .borderRadius('15vp')
+        .height('28vp')
+        .backgroundColor('#33ffffff')
+        .borderRadius('14vp')
         .onClick(() => this.controller.close())
 
         Button() {
-          Text('✓')
-            .fontSize('14fp')
+          Text('OK')
+            .fontSize('12fp')
             .fontColor(Color.Black)
+            .fontWeight(FontWeight.Bold)
         }
         .layoutWeight(1)
-        .height('30vp')
+        .height('28vp')
         .backgroundColor('#ffa4cba1')
-        .borderRadius('15vp')
+        .borderRadius('14vp')
         .onClick(() => {
           this.onConfirm(this.currentIdx, this.currentValue);
           this.controller.close();
         })
       }
       .width('100%')
-      .padding({ left: '8vp', right: '8vp' })
     }
-    .padding('8vp')
-    .width('90%')
-    .backgroundColor(Color.White)
-    .borderRadius('16vp')
+    .padding({ top: '12vp', bottom: '12vp', left: '12vp', right: '12vp' })
+    .width('82%')
+    .backgroundColor('#e6111111')
+    .borderRadius('20vp')
   }
 }

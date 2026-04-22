@@ -11,6 +11,17 @@ interface SerializedRecord {
   timestamp: number;
 }
 
+interface CatLastUsed {
+  cat: string;
+  from: string;
+  to: string;
+}
+
+export interface CatLastUsedResult {
+  from: string;
+  to: string;
+}
+
 export class PrefKeys {
   static readonly LAST_CATEGORY = 'lastCategory';
   static readonly LAST_FROM_UNIT = 'lastFromUnit';
@@ -18,6 +29,9 @@ export class PrefKeys {
   static readonly HISTORY_JSON = 'historyJson';
   static readonly FAVORITES_JSON = 'favoritesJson';
   static readonly HAPTICS_ENABLED = 'hapticsEnabled';
+  static readonly PREFILL_RECORD = 'prefillRecord';
+  static readonly DECIMAL_PRECISION = 'decimalPrecision';
+  static readonly CATEGORY_LAST_USED_MAP = 'categoryLastUsedMap';
 }
 
 const HISTORY_LIMIT = 20;
@@ -31,7 +45,13 @@ export class PreferencesService {
     PersistentStorage.persistProp<string>(PrefKeys.HISTORY_JSON, '[]');
     PersistentStorage.persistProp<string>(PrefKeys.FAVORITES_JSON, '[]');
     PersistentStorage.persistProp<boolean>(PrefKeys.HAPTICS_ENABLED, true);
+    PersistentStorage.persistProp<number>(PrefKeys.DECIMAL_PRECISION, 4);
+    PersistentStorage.persistProp<string>(PrefKeys.CATEGORY_LAST_USED_MAP, '[]');
+    // PREFILL_RECORD is transient — AppStorage only, not persisted
+    AppStorage.setOrCreate<string>(PrefKeys.PREFILL_RECORD, '');
   }
+
+  // ─── Last-used (global) ────────────────────────────────────────────────────
 
   static saveLastUsed(category: string, fromUnit: AnyUnit, toUnit: AnyUnit): void {
     AppStorage.setOrCreate<string>(PrefKeys.LAST_CATEGORY, category);
@@ -51,6 +71,47 @@ export class PreferencesService {
     return AppStorage.get<string>(PrefKeys.LAST_TO_UNIT) ?? '';
   }
 
+  // ─── Per-category last-used ────────────────────────────────────────────────
+
+  static saveLastUsedForCategory(category: string, from: AnyUnit, to: AnyUnit): void {
+    const raw = AppStorage.get<string>(PrefKeys.CATEGORY_LAST_USED_MAP) ?? '[]';
+    let arr: CatLastUsed[] = [];
+    try {
+      const parsed = JSON.parse(raw) as CatLastUsed[];
+      arr = Array.isArray(parsed) ? parsed : [];
+    } catch (_e) {
+      arr = [];
+    }
+    const idx = arr.findIndex((e: CatLastUsed) => e.cat === category);
+    const entry: CatLastUsed = { cat: category, from: from as string, to: to as string };
+    if (idx >= 0) {
+      arr[idx] = entry;
+    } else {
+      arr.push(entry);
+    }
+    AppStorage.setOrCreate<string>(PrefKeys.CATEGORY_LAST_USED_MAP, JSON.stringify(arr));
+  }
+
+  static getLastUsedForCategory(category: string): CatLastUsedResult | undefined {
+    const raw = AppStorage.get<string>(PrefKeys.CATEGORY_LAST_USED_MAP) ?? '[]';
+    try {
+      const arr = JSON.parse(raw) as CatLastUsed[];
+      if (!Array.isArray(arr)) {
+        return undefined;
+      }
+      const entry = arr.find((e: CatLastUsed) => e.cat === category);
+      if (entry) {
+        const result: CatLastUsedResult = { from: entry.from, to: entry.to };
+        return result;
+      }
+    } catch (_e) {
+      // ignore
+    }
+    return undefined;
+  }
+
+  // ─── Haptics ───────────────────────────────────────────────────────────────
+
   static isHapticsEnabled(): boolean {
     return AppStorage.get<boolean>(PrefKeys.HAPTICS_ENABLED) ?? true;
   }
@@ -58,6 +119,28 @@ export class PreferencesService {
   static setHapticsEnabled(value: boolean): void {
     AppStorage.setOrCreate<boolean>(PrefKeys.HAPTICS_ENABLED, value);
   }
+
+  // ─── Decimal precision ─────────────────────────────────────────────────────
+
+  static getDecimalPrecision(): number {
+    return AppStorage.get<number>(PrefKeys.DECIMAL_PRECISION) ?? 4;
+  }
+
+  static setDecimalPrecision(value: number): void {
+    AppStorage.setOrCreate<number>(PrefKeys.DECIMAL_PRECISION, value);
+  }
+
+  // ─── Prefill record (transient) ────────────────────────────────────────────
+
+  static setPrefillRecord(record: ConversionRecord): void {
+    AppStorage.setOrCreate<string>(PrefKeys.PREFILL_RECORD, JSON.stringify(record));
+  }
+
+  static clearPrefillRecord(): void {
+    AppStorage.setOrCreate<string>(PrefKeys.PREFILL_RECORD, '');
+  }
+
+  // ─── History ───────────────────────────────────────────────────────────────
 
   static loadHistory(): ConversionRecord[] {
     return PreferencesService.parseList(AppStorage.get<string>(PrefKeys.HISTORY_JSON));
@@ -74,13 +157,15 @@ export class PreferencesService {
     PreferencesService.persistList(PrefKeys.HISTORY_JSON, []);
   }
 
+  // ─── Favorites ─────────────────────────────────────────────────────────────
+
   static loadFavorites(): ConversionRecord[] {
     return PreferencesService.parseList(AppStorage.get<string>(PrefKeys.FAVORITES_JSON));
   }
 
   static addFavorite(record: ConversionRecord): boolean {
     const list = PreferencesService.loadFavorites();
-    if (list.some((r) => r.key() === record.key())) {
+    if (list.some((r: ConversionRecord) => r.key() === record.key())) {
       return false;
     }
     if (list.length >= FAVORITES_LIMIT) {
@@ -93,13 +178,15 @@ export class PreferencesService {
 
   static removeFavorite(key: string): void {
     const list = PreferencesService.loadFavorites();
-    const filtered = list.filter((r) => r.key() !== key);
+    const filtered = list.filter((r: ConversionRecord) => r.key() !== key);
     PreferencesService.persistList(PrefKeys.FAVORITES_JSON, filtered);
   }
 
   static isFavorite(key: string): boolean {
-    return PreferencesService.loadFavorites().some((r) => r.key() === key);
+    return PreferencesService.loadFavorites().some((r: ConversionRecord) => r.key() === key);
   }
+
+  // ─── Private helpers ───────────────────────────────────────────────────────
 
   private static parseList(raw: string | undefined): ConversionRecord[] {
     if (!raw) {

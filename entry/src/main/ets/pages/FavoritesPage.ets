@@ -19,7 +19,8 @@ export struct FavoritesPage {
 
   private onItemTap(record: ConversionRecord): void {
     FeedbackService.tapHaptic();
-    FeedbackService.copyToClipboard(record.toValue);
+    PreferencesService.setPrefillRecord(record);
+    this.pathStack.pop();
   }
 
   private onRemove(record: ConversionRecord): void {

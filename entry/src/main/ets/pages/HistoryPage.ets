@@ -20,7 +20,8 @@ export struct HistoryPage {
 
   private onItemTap(record: ConversionRecord): void {
     FeedbackService.tapHaptic();
-    FeedbackService.copyToClipboard(record.toValue);
+    PreferencesService.setPrefillRecord(record);
+    this.pathStack.pop();
   }
 
   private onFavoriteToggle(record: ConversionRecord): void {
@@ -77,6 +78,20 @@ export struct HistoryPage {
           .onClick(() => {
             FeedbackService.tapHaptic();
             this.pathStack.replacePathByName('FavoritesPage', null);
+          })
+
+          Button() {
+            Text('⚙')
+              .fontSize('14fp')
+              .fontColor(Color.Black)
+          }
+          .width('26vp')
+          .height('26vp')
+          .borderRadius('13vp')
+          .backgroundColor('#ff8ab8ca')
+          .onClick(() => {
+            FeedbackService.tapHaptic();
+            this.pathStack.pushPathByName('SettingsPage', null);
           })
 
           Button() {
