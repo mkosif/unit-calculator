@@ -6,8 +6,9 @@ import { RecordListItem } from '../components/RecordListItem';
 export struct HistoryPage {
   @Consume('NavPathStack') pathStack: NavPathStack;
   @StorageLink(PrefKeys.HISTORY_JSON) private historyJson: string = '[]';
-  @StorageLink(PrefKeys.FAVORITES_JSON) private favoritesJson: string = '[]';
+  @StorageLink(PrefKeys.FAVORITES_JSON) @Watch('onFavoritesChanged') private favoritesJson: string = '[]';
   @State private records: ConversionRecord[] = [];
+  @State private favoriteKeys: string[] = [];
 
   aboutToAppear(): void {
     this.reload();
@@ -15,6 +16,19 @@ export struct HistoryPage {
 
   private reload(): void {
     this.records = PreferencesService.loadHistory();
+    this.reloadFavoriteKeys();
+  }
+
+  private onFavoritesChanged(_propName?: string): void {
+    this.reloadFavoriteKeys();
+  }
+
+  private reloadFavoriteKeys(): void {
+    this.favoriteKeys = PreferencesService.loadFavorites().map((record: ConversionRecord) => record.key());
+  }
+
+  private isFavoriteRecord(record: ConversionRecord): boolean {
+    return this.favoriteKeys.includes(record.key());
   }
 
   private onItemTap(record: ConversionRecord): void {
@@ -23,17 +37,22 @@ export struct HistoryPage {
   }
 
   private onFavoriteToggle(record: ConversionRecord): void {
-    if (PreferencesService.isFavorite(record.key())) {
+    if (this.isFavoriteRecord(record)) {
       PreferencesService.removeFavorite(record.key());
     } else {
       PreferencesService.addFavorite(record);
     }
-    this.reload();
+    this.reloadFavoriteKeys();
   }
 
   private clearAll(): void {
     PreferencesService.clearHistory();
     this.reload();
+  }
+
+  private openFavorites(): void {
+    this.pathStack.pop();
+    this.pathStack.pushPathByName('FavoritesPage', null);
   }
 
   private goBack(): void {
@@ -80,6 +99,18 @@ export struct HistoryPage {
             .backgroundColor('#ffa07f47')
             .onClick(() => this.clearAll())
             .enabled(this.records.length > 0)
+
+            Button() {
+              Text('★')
+                .fontSize('12fp')
+                .fontWeight(FontWeight.Medium)
+                .fontColor('#ff4a3310')
+            }
+            .width('30vp')
+            .height('30vp')
+            .borderRadius('15vp')
+            .backgroundColor('#ffe5bf52')
+            .onClick(() => this.openFavorites())
           }
           .width('100%')
           .justifyContent(FlexAlign.Center)
@@ -104,7 +135,11 @@ export struct HistoryPage {
               ListItem() {
                 RecordListItem({
                   record: record,
-                  trailingIcon: PreferencesService.isFavorite(record.key()) ? '★' : '☆',
+                  trailingIcon: this.isFavoriteRecord(record) ? '★' : '☆',
+                  trailingFontSize: '14fp',
+                  trailingBackground: this.isFavoriteRecord(record) ? '#ffe5bf52' : '#fffdf8ec',
+                  trailingForeground: this.isFavoriteRecord(record) ? '#ff4a3310' : '#ff9b7421',
+                  highlighted: this.isFavoriteRecord(record),
                   onItemTap: () => this.onItemTap(record),
                   onTrailingTap: () => this.onFavoriteToggle(record)
                 })

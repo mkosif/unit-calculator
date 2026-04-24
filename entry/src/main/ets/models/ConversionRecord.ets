@@ -28,6 +28,6 @@ export class ConversionRecord {
   }
 
   key(): string {
-    return `${this.category}|${this.fromUnit}|${this.toUnit}`;
+    return `${this.category}|${this.fromUnit}|${this.toUnit}|${this.fromValue}|${this.toValue}`;
   }
 }

@@ -29,6 +29,7 @@ const KEYPAD_ROWS: KeyDef[][] = [
 
 @Component
 export struct CalculatorComponent {
+  private static readonly HISTORY_SAVE_DELAY_MS: number = 900;
   @Consume('NavPathStack') pathStack: NavPathStack;
   @State private fromNumber: string = '0';
   @State private toNumber: string = '0';
@@ -42,6 +43,7 @@ export struct CalculatorComponent {
   @StorageLink(PrefKeys.FAVORITES_JSON) @Watch('refreshFavoriteFlag') private favoritesJson: string = '[]';
   @StorageLink(PrefKeys.PREFILL_RECORD) @Watch('onPrefillChanged') private prefillJson: string = '';
   private unitCategories: string[] = ConversionService.getCategories();
+  private historySaveTimer: number = -1;
   private pickerOnConfirm: (index: number, value: string) => void = () => {
   };
   private pickerController: CustomDialogController = new CustomDialogController({
@@ -59,6 +61,10 @@ export struct CalculatorComponent {
   aboutToAppear(): void {
     this.restoreLastUsed();
     this.refreshFavoriteFlag();
+  }
+
+  aboutToDisappear(): void {
+    this.cancelPendingHistorySave();
   }
 
   private restoreLastUsed(): void {
@@ -80,7 +86,11 @@ export struct CalculatorComponent {
   }
 
   refreshFavoriteFlag(_propName?: string): void {
-    const key = `${this.unitCategory}|${this.fromUnit}|${this.toUnit}`;
+    if (!this.canCommitHistory()) {
+      this.favorite = false;
+      return;
+    }
+    const key = `${this.unitCategory}|${this.fromUnit}|${this.toUnit}|${this.fromNumber}|${this.toNumber}`;
     this.favorite = PreferencesService.isFavorite(key);
   }
 
@@ -88,6 +98,7 @@ export struct CalculatorComponent {
     if (!this.prefillJson) {
       return;
     }
+    this.cancelPendingHistorySave();
     try {
       const data = JSON.parse(this.prefillJson) as PrefillData;
       if (!data || !data.category) {
@@ -123,7 +134,8 @@ export struct CalculatorComponent {
   }
 
   private commitHistory(): void {
-    if (this.fromNumber === '0' || this.fromNumber === '0.' || this.toNumber === '—') {
+    this.cancelPendingHistorySave();
+    if (!this.canCommitHistory()) {
       return;
     }
     const record = new ConversionRecord(
@@ -141,11 +153,35 @@ export struct CalculatorComponent {
     PreferencesService.saveLastUsedForCategory(this.unitCategory, this.fromUnit, this.toUnit);
   }
 
+  private canCommitHistory(): boolean {
+    return this.fromNumber !== '0' && this.fromNumber !== '0.' && this.toNumber !== '—';
+  }
+
+  private cancelPendingHistorySave(): void {
+    if (this.historySaveTimer < 0) {
+      return;
+    }
+    clearTimeout(this.historySaveTimer);
+    this.historySaveTimer = -1;
+  }
+
+  private scheduleHistorySave(): void {
+    this.cancelPendingHistorySave();
+    if (!this.canCommitHistory()) {
+      return;
+    }
+    this.historySaveTimer = setTimeout(() => {
+      this.historySaveTimer = -1;
+      this.commitHistory();
+    }, CalculatorComponent.HISTORY_SAVE_DELAY_MS);
+  }
+
   updateFromNumber(newNum: string): void {
     if (newNum === 'C') {
       this.commitHistory();
       this.fromNumber = '0';
       this.toNumber = '0';
+      this.refreshFavoriteFlag();
       return;
     }
     if (newNum === '⌫' || newNum === '←' || newNum === 'DEL') {
@@ -155,6 +191,7 @@ export struct CalculatorComponent {
         this.fromNumber = this.fromNumber.slice(0, -1);
       }
       this.recompute();
+      this.scheduleHistorySave();
       return;
     }
     if (newNum === '.') {
@@ -163,6 +200,7 @@ export struct CalculatorComponent {
       }
       this.fromNumber = this.fromNumber === '' ? '0.' : `${this.fromNumber}.`;
       this.recompute();
+      this.scheduleHistorySave();
       return;
     }
     if (this.fromNumber === '0') {
@@ -173,6 +211,7 @@ export struct CalculatorComponent {
       this.fromNumber = `${this.fromNumber}${newNum}`;
     }
     this.recompute();
+    this.scheduleHistorySave();
   }
 
   private onCategoryChange(newCategory: string): void {
@@ -230,6 +269,7 @@ export struct CalculatorComponent {
   }
 
   private openHistory(): void {
+    this.commitHistory();
     this.pathStack.pushPathByName('HistoryPage', null);
   }
 

@@ -26,6 +26,11 @@ export struct FavoritesPage {
     this.reload();
   }
 
+  private openHistory(): void {
+    this.pathStack.pop();
+    this.pathStack.pushPathByName('HistoryPage', null);
+  }
+
   private goBack(): void {
     this.pathStack.pop();
   }
@@ -57,6 +62,18 @@ export struct FavoritesPage {
             .borderRadius('15vp')
             .backgroundColor('#ff5f97b1')
             .onClick(() => this.goBack())
+
+            Button() {
+              Text('HIS')
+                .fontSize('8fp')
+                .fontWeight(FontWeight.Medium)
+                .fontColor('#ff16303a')
+            }
+            .width('30vp')
+            .height('30vp')
+            .borderRadius('15vp')
+            .backgroundColor('#ff9fc9da')
+            .onClick(() => this.openHistory())
           }
           .width('100%')
           .justifyContent(FlexAlign.Center)
@@ -81,7 +98,11 @@ export struct FavoritesPage {
               ListItem() {
                 RecordListItem({
                   record: record,
-                  trailingIcon: '✕',
+                  trailingIcon: 'DEL',
+                  trailingFontSize: '8fp',
+                  trailingBackground: '#ffcf8f73',
+                  trailingForeground: '#ffffffff',
+                  highlighted: true,
                   onItemTap: () => this.onItemTap(record),
                   onTrailingTap: () => this.onRemove(record)
                 })

@@ -124,6 +124,9 @@ export class PreferencesService {
 
   static addHistory(record: ConversionRecord): void {
     const list = PreferencesService.loadHistory();
+    if (list.length > 0 && PreferencesService.isSameHistoryRecord(list[0], record)) {
+      return;
+    }
     list.unshift(record);
     const trimmed = list.slice(0, HISTORY_LIMIT);
     PreferencesService.persistList(PrefKeys.HISTORY_JSON, trimmed);
@@ -194,5 +197,13 @@ export class PreferencesService {
 
   private static persistList(key: string, list: ConversionRecord[]): void {
     AppStorage.setOrCreate<string>(key, JSON.stringify(list));
+  }
+
+  private static isSameHistoryRecord(left: ConversionRecord, right: ConversionRecord): boolean {
+    return left.category === right.category &&
+      left.fromUnit === right.fromUnit &&
+      left.toUnit === right.toUnit &&
+      left.fromValue === right.fromValue &&
+      left.toValue === right.toValue;
   }
 }
