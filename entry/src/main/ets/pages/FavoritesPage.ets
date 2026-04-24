@@ -1,6 +1,5 @@
 import { ConversionRecord } from '../models/ConversionRecord';
 import { PreferencesService, PrefKeys } from '../services/PreferencesService';
-import { FeedbackService } from '../services/FeedbackService';
 import { RecordListItem } from '../components/RecordListItem';
 
 @Component
@@ -18,13 +17,11 @@ export struct FavoritesPage {
   }
 
   private onItemTap(record: ConversionRecord): void {
-    FeedbackService.tapHaptic();
     PreferencesService.setPrefillRecord(record);
     this.pathStack.pop();
   }
 
   private onRemove(record: ConversionRecord): void {
-    FeedbackService.tapHaptic();
     PreferencesService.removeFavorite(record.key());
     this.reload();
   }
@@ -35,51 +32,47 @@ export struct FavoritesPage {
 
   build() {
     NavDestination() {
-      Column() {
-        Row({ space: '4vp' }) {
-          Button() {
-            Text('‹')
-              .fontSize('18fp')
-              .fontColor(Color.Black)
-          }
-          .width('26vp')
-          .height('26vp')
-          .borderRadius('13vp')
-          .backgroundColor('#ff8ab8ca')
-          .onClick(() => this.goBack())
+      Column({ space: '8vp' }) {
+        Blank()
+          .height('12vp')
 
+        Column({ space: '8vp' }) {
           Text('Favorites')
             .fontSize('16fp')
             .fontWeight(FontWeight.Bold)
-            .fontColor(Color.Black)
-            .layoutWeight(1)
+            .fontColor('#fff4f4f4')
             .textAlign(TextAlign.Center)
+            .maxLines(1)
+            .width('100%')
 
-          Button() {
-            Text('⟲')
-              .fontSize('14fp')
-              .fontColor(Color.Black)
+          Row({ space: '10vp' }) {
+            Button() {
+              Text('‹')
+                .fontSize('16fp')
+                .fontWeight(FontWeight.Bold)
+                .fontColor('#ffffffff')
+            }
+            .width('30vp')
+            .height('30vp')
+            .borderRadius('15vp')
+            .backgroundColor('#ff5f97b1')
+            .onClick(() => this.goBack())
           }
-          .width('26vp')
-          .height('26vp')
-          .borderRadius('13vp')
-          .backgroundColor('#ffe5d4a1')
-          .onClick(() => {
-            FeedbackService.tapHaptic();
-            this.pathStack.replacePathByName('HistoryPage', null);
-          })
+          .width('100%')
+          .justifyContent(FlexAlign.Center)
         }
-        .width('100%')
-        .padding({ left: '8vp', right: '8vp', top: '6vp', bottom: '6vp' })
+        .width('70%')
+        .alignItems(HorizontalAlign.Center)
 
         if (this.records.length === 0) {
           Column() {
             Text('No favorites yet')
-              .fontSize('12fp')
-              .fontColor('#ff6e6e6e')
+              .fontSize('13fp')
+              .fontColor('#ffd8d8d8')
+              .textAlign(TextAlign.Center)
           }
           .layoutWeight(1)
-          .width('100%')
+          .width('72%')
           .justifyContent(FlexAlign.Center)
           .alignItems(HorizontalAlign.Center)
         } else {
@@ -96,13 +89,15 @@ export struct FavoritesPage {
             }, (record: ConversionRecord) => record.id)
           }
           .layoutWeight(1)
-          .width('100%')
-          .padding({ left: '8vp', right: '8vp', bottom: '8vp' })
+          .width('74%')
+          .padding({ bottom: '4vp' })
           .scrollBar(BarState.Off)
         }
       }
       .width('100%')
       .height('100%')
+      .padding({ left: '8vp', right: '8vp', top: '8vp', bottom: '12vp' })
+      .alignItems(HorizontalAlign.Center)
     }
     .hideTitleBar(true)
   }

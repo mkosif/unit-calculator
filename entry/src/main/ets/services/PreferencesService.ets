@@ -28,9 +28,7 @@ export class PrefKeys {
   static readonly LAST_TO_UNIT = 'lastToUnit';
   static readonly HISTORY_JSON = 'historyJson';
   static readonly FAVORITES_JSON = 'favoritesJson';
-  static readonly HAPTICS_ENABLED = 'hapticsEnabled';
   static readonly PREFILL_RECORD = 'prefillRecord';
-  static readonly DECIMAL_PRECISION = 'decimalPrecision';
   static readonly CATEGORY_LAST_USED_MAP = 'categoryLastUsedMap';
 }
 
@@ -44,8 +42,6 @@ export class PreferencesService {
     PersistentStorage.persistProp<string>(PrefKeys.LAST_TO_UNIT, '');
     PersistentStorage.persistProp<string>(PrefKeys.HISTORY_JSON, '[]');
     PersistentStorage.persistProp<string>(PrefKeys.FAVORITES_JSON, '[]');
-    PersistentStorage.persistProp<boolean>(PrefKeys.HAPTICS_ENABLED, true);
-    PersistentStorage.persistProp<number>(PrefKeys.DECIMAL_PRECISION, 4);
     PersistentStorage.persistProp<string>(PrefKeys.CATEGORY_LAST_USED_MAP, '[]');
     // PREFILL_RECORD is transient — AppStorage only, not persisted
     AppStorage.setOrCreate<string>(PrefKeys.PREFILL_RECORD, '');
@@ -108,26 +104,6 @@ export class PreferencesService {
       // ignore
     }
     return undefined;
-  }
-
-  // ─── Haptics ───────────────────────────────────────────────────────────────
-
-  static isHapticsEnabled(): boolean {
-    return AppStorage.get<boolean>(PrefKeys.HAPTICS_ENABLED) ?? true;
-  }
-
-  static setHapticsEnabled(value: boolean): void {
-    AppStorage.setOrCreate<boolean>(PrefKeys.HAPTICS_ENABLED, value);
-  }
-
-  // ─── Decimal precision ─────────────────────────────────────────────────────
-
-  static getDecimalPrecision(): number {
-    return AppStorage.get<number>(PrefKeys.DECIMAL_PRECISION) ?? 4;
-  }
-
-  static setDecimalPrecision(value: number): void {
-    AppStorage.setOrCreate<number>(PrefKeys.DECIMAL_PRECISION, value);
   }
 
   // ─── Prefill record (transient) ────────────────────────────────────────────

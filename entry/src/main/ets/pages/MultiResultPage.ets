@@ -39,7 +39,6 @@ export struct MultiResultPage {
   }
 
   private goBack(): void {
-    FeedbackService.tapHaptic();
     this.pathStack.pop();
   }
 

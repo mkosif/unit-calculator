@@ -1,7 +1,7 @@
 import { AnyUnit, converters } from '../utils/UnitUtils';
 import { LENGTH_UNITS } from '../utils/UnitEnums';
 
-const DECIMAL_PRECISION_KEY = 'decimalPrecision';
+const DEFAULT_DECIMAL_PRECISION = 4;
 
 export class ConversionService {
   static getCategories(): string[] {
@@ -43,12 +43,11 @@ export class ConversionService {
     if (!isFinite(value)) {
       return '—';
     }
-    const prec: number = AppStorage.get<number>(DECIMAL_PRECISION_KEY) ?? 4;
     const abs = Math.abs(value);
     if (abs !== 0 && (abs < 1e-4 || abs >= 1e9)) {
-      return value.toExponential(prec);
+      return value.toExponential(DEFAULT_DECIMAL_PRECISION);
     }
-    let str = value.toFixed(prec);
+    let str = value.toFixed(DEFAULT_DECIMAL_PRECISION);
     // Strip trailing zeros after decimal point
     if (str.includes('.')) {
       str = str.replace(/\.?0+$/, '');

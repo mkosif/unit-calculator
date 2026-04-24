@@ -22,7 +22,7 @@ interface PrefillData {
 
 const KEYPAD_ROWS: KeyDef[][] = [
   [{ label: '7' }, { label: '8' }, { label: '9' }, { label: 'C', color: '#ffd6ca82' }],
-  [{ label: '4' }, { label: '5' }, { label: '6' }, { label: '⌫', color: '#ffe5d4a1' }],
+  [{ label: '4' }, { label: '5' }, { label: '6' }, { label: 'DEL', color: '#ffe5d4a1' }],
   [{ label: '1' }, { label: '2' }, { label: '3' }, { label: '.' }],
   [{ label: '0' }]
 ];
@@ -41,7 +41,6 @@ export struct CalculatorComponent {
   @State private pickerSelected: number = 0;
   @StorageLink(PrefKeys.FAVORITES_JSON) @Watch('refreshFavoriteFlag') private favoritesJson: string = '[]';
   @StorageLink(PrefKeys.PREFILL_RECORD) @Watch('onPrefillChanged') private prefillJson: string = '';
-  @StorageLink(PrefKeys.DECIMAL_PRECISION) @Watch('onPrecisionChanged') private decimalPrecision: number = 4;
   private unitCategories: string[] = ConversionService.getCategories();
   private pickerOnConfirm: (index: number, value: string) => void = () => {
   };
@@ -113,10 +112,6 @@ export struct CalculatorComponent {
     PreferencesService.clearPrefillRecord();
   }
 
-  onPrecisionChanged(_propName?: string): void {
-    this.recompute();
-  }
-
   private recompute(): void {
     const value = Number(this.fromNumber);
     if (!isFinite(value)) {
@@ -147,14 +142,13 @@ export struct CalculatorComponent {
   }
 
   updateFromNumber(newNum: string): void {
-    FeedbackService.tapHaptic();
     if (newNum === 'C') {
       this.commitHistory();
       this.fromNumber = '0';
       this.toNumber = '0';
       return;
     }
-    if (newNum === '⌫') {
+    if (newNum === '⌫' || newNum === '←' || newNum === 'DEL') {
       if (this.fromNumber.length <= 1) {
         this.fromNumber = '0';
       } else {
@@ -185,7 +179,6 @@ export struct CalculatorComponent {
     if (newCategory === this.unitCategory) {
       return;
     }
-    this.commitHistory();
     this.unitCategory = newCategory;
     // Restore per-category last-used or fall back to defaults
     const saved: CatLastUsedResult | undefined = PreferencesService.getLastUsedForCategory(newCategory);
@@ -204,7 +197,6 @@ export struct CalculatorComponent {
   }
 
   private onFromUnitChange(newUnit: AnyUnit): void {
-    this.commitHistory();
     if (newUnit === this.toUnit) {
       this.toUnit = this.fromUnit;
     }
@@ -215,7 +207,6 @@ export struct CalculatorComponent {
   }
 
   private onToUnitChange(newUnit: AnyUnit): void {
-    this.commitHistory();
     if (newUnit === this.fromUnit) {
       this.fromUnit = this.toUnit;
     }
@@ -226,8 +217,6 @@ export struct CalculatorComponent {
   }
 
   private swapUnits(): void {
-    FeedbackService.tapHaptic();
-    this.commitHistory();
     const prevFrom = this.fromUnit;
     this.fromUnit = this.toUnit;
     this.toUnit = prevFrom;
@@ -240,26 +229,12 @@ export struct CalculatorComponent {
     FeedbackService.copyToClipboard(this.toNumber);
   }
 
-  private toggleFavorite(): void {
-    FeedbackService.tapHaptic();
-    const record = new ConversionRecord(
-      this.unitCategory,
-      this.fromUnit,
-      this.toUnit,
-      this.fromNumber,
-      this.toNumber
-    );
-    if (this.favorite) {
-      PreferencesService.removeFavorite(record.key());
-    } else {
-      PreferencesService.addFavorite(record);
-    }
-    this.refreshFavoriteFlag();
+  private openHistory(): void {
+    this.pathStack.pushPathByName('HistoryPage', null);
   }
 
-  private openHistory(): void {
-    FeedbackService.tapHaptic();
-    this.pathStack.pushPathByName('HistoryPage', null);
+  private openFavorites(): void {
+    this.pathStack.pushPathByName('FavoritesPage', null);
   }
 
   private selectedUnitIndex(unit: AnyUnit): number {
@@ -270,7 +245,6 @@ export struct CalculatorComponent {
 
   private openPicker(title: string, range: string[], selected: number,
     onConfirm: (index: number, value: string) => void): void {
-    FeedbackService.tapHaptic();
     this.pickerTitle = title;
     this.pickerRange = range;
     this.pickerSelected = selected;
@@ -308,45 +282,92 @@ export struct CalculatorComponent {
   }
 
   build() {
-    Column() {
-      CalcResultComponent({
-        fromNumber: this.fromNumber,
-        toNumber: this.toNumber,
-        fromUnit: this.fromUnit,
-        toUnit: this.toUnit,
-        unitCategory: this.unitCategory,
-        isFavorite: this.favorite,
-        onUnitCatClicked: () => this.openCategoryPicker(),
-        onFromUnitClicked: () => this.openFromUnitPicker(),
-        onToUnitClicked: () => this.openToUnitPicker(),
-        onSwapUnits: () => this.swapUnits(),
-        onResultTap: () => this.copyResult(),
-        onHistoryTap: () => this.openHistory(),
-        onFavoriteTap: () => this.toggleFavorite()
-      })
+    Stack({ alignContent: Alignment.TopStart }) {
+      Column({ space: '2vp' }) {
+        Blank()
+          .height('6vp')
 
-      Column({ space: '3vp' }) {
-        ForEach(KEYPAD_ROWS, (row: KeyDef[]) => {
-          Row({ space: '3vp' }) {
-            ForEach(row, (key: KeyDef) => {
-              CalcButton({
-                text: key.label,
-                color: key.color,
-                onBtnClick: () => this.updateFromNumber(key.label)
-              })
-                .layoutWeight(1)
-            }, (key: KeyDef) => key.label)
-          }
-          .justifyContent(FlexAlign.Center)
-          .width('100%')
-        }, (row: KeyDef[]) => row.map((k: KeyDef) => k.label).join('-'))
+        CalcResultComponent({
+          fromNumber: this.fromNumber,
+          toNumber: this.toNumber,
+          fromUnit: this.fromUnit,
+          toUnit: this.toUnit,
+          unitCategory: this.unitCategory,
+          isFavorite: this.favorite,
+          onUnitCatClicked: () => this.openCategoryPicker(),
+          onFromUnitClicked: () => this.openFromUnitPicker(),
+          onToUnitClicked: () => this.openToUnitPicker(),
+          onSwapUnits: () => this.swapUnits(),
+          onResultTap: () => this.copyResult(),
+          onHistoryTap: () => this.openHistory(),
+          onFavoriteTap: () => this.openFavorites()
+        })
+
+        Column({ space: '3vp' }) {
+          ForEach(KEYPAD_ROWS, (row: KeyDef[]) => {
+            Row({ space: '3vp' }) {
+              ForEach(row, (key: KeyDef) => {
+                CalcButton({
+                  text: key.label,
+                  color: key.color,
+                  onBtnClick: () => this.updateFromNumber(key.label)
+                })
+                  .layoutWeight(1)
+              }, (key: KeyDef) => key.label)
+            }
+            .justifyContent(FlexAlign.Center)
+            .width(row.length === 1 ? '48%' : '100%')
+          }, (row: KeyDef[]) => row.map((k: KeyDef) => k.label).join('-'))
+        }
+        .width('76%')
+        .margin({ top: '20vp' })
+
+        Blank()
+          .layoutWeight(1)
       }
-      .margin({ top: '2vp' })
-      .width('78%')
+      .width('100%')
+      .height('100%')
+      .padding({ left: '6vp', right: '6vp', top: '10vp', bottom: '8vp' })
+      .justifyContent(FlexAlign.Start)
+      .alignItems(HorizontalAlign.Center)
+
+      Row() {
+        Button() {
+          Text('≡')
+            .fontSize('12fp')
+            .fontColor('#ff16303a')
+            .textAlign(TextAlign.Center)
+            .fontWeight(FontWeight.Medium)
+        }
+        .width('22vp')
+        .height('22vp')
+        .borderRadius('11vp')
+        .backgroundColor('#ff9fc9da')
+        .border({ width: '1vp', color: '#35ffffff' })
+        .onClick(() => this.openHistory())
+
+        Blank()
+          .layoutWeight(1)
+
+        Button() {
+          Text(this.favorite ? '★' : '☆')
+            .fontSize('11fp')
+            .fontColor('#ff4a3310')
+            .textAlign(TextAlign.Center)
+            .fontWeight(FontWeight.Medium)
+        }
+        .width('22vp')
+        .height('22vp')
+        .borderRadius('11vp')
+        .backgroundColor(this.favorite ? '#fff0d98c' : '#ffe9d8a7')
+        .border({ width: '1vp', color: '#35ffffff' })
+        .onClick(() => this.openFavorites())
+      }
+      .width('100%')
+      .padding({ left: '4vp', right: '4vp' })
+      .position({ x: 0, y: '39%' })
     }
     .width('100%')
-    .padding({ bottom: '4vp' })
-    .justifyContent(FlexAlign.Center)
-    .alignItems(HorizontalAlign.Center)
+    .height('100%')
   }
 }
