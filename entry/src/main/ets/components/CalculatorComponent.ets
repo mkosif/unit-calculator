@@ -64,7 +64,7 @@ export struct CalculatorComponent {
   }
 
   aboutToDisappear(): void {
-    this.cancelPendingHistorySave();
+    this.commitHistory();
   }
 
   private restoreLastUsed(): void {
@@ -233,6 +233,7 @@ export struct CalculatorComponent {
     this.persistLastUsed();
     this.refreshFavoriteFlag();
     this.recompute();
+    this.scheduleHistorySave();
   }
 
   private onFromUnitChange(newUnit: AnyUnit): void {
@@ -243,6 +244,7 @@ export struct CalculatorComponent {
     this.persistLastUsed();
     this.refreshFavoriteFlag();
     this.recompute();
+    this.scheduleHistorySave();
   }
 
   private onToUnitChange(newUnit: AnyUnit): void {
@@ -253,6 +255,7 @@ export struct CalculatorComponent {
     this.persistLastUsed();
     this.refreshFavoriteFlag();
     this.recompute();
+    this.scheduleHistorySave();
   }
 
   private swapUnits(): void {
@@ -262,6 +265,7 @@ export struct CalculatorComponent {
     this.persistLastUsed();
     this.refreshFavoriteFlag();
     this.recompute();
+    this.scheduleHistorySave();
   }
 
   private copyResult(): void {
@@ -274,6 +278,7 @@ export struct CalculatorComponent {
   }
 
   private openFavorites(): void {
+    this.commitHistory();
     this.pathStack.pushPathByName('FavoritesPage', null);
   }
 

@@ -5,7 +5,7 @@ import { RecordListItem } from '../components/RecordListItem';
 @Component
 export struct HistoryPage {
   @Consume('NavPathStack') pathStack: NavPathStack;
-  @StorageLink(PrefKeys.HISTORY_JSON) private historyJson: string = '[]';
+  @StorageLink(PrefKeys.HISTORY_JSON) @Watch('reload') private historyJson: string = '[]';
   @StorageLink(PrefKeys.FAVORITES_JSON) @Watch('onFavoritesChanged') private favoritesJson: string = '[]';
   @State private records: ConversionRecord[] = [];
   @State private favoriteKeys: string[] = [];
@@ -14,7 +14,7 @@ export struct HistoryPage {
     this.reload();
   }
 
-  private reload(): void {
+  private reload(_propName?: string): void {
     this.records = PreferencesService.loadHistory();
     this.reloadFavoriteKeys();
   }
