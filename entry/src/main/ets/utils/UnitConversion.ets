@@ -408,9 +408,6 @@ export class UnitConversion {
 
   // FUEL ECONOMY
   // mpg and km/L are inversely related to L/100km — needs special (non-linear) handling.
-  // 1 mpg (US) = 235.215 L/100km  →  L/100km = 235.215 / mpg
-  // 1 mpg (UK) = 282.481 L/100km  →  L/100km = 282.481 / mpg
-  // 1 km/L     = 100 / L/100km    →  L/100km = 100 / (km/L)
   static convertFuel(value: number, from: FuelUnit, to: FuelUnit): number {
     if (from === to || value === 0) {
       return value;
