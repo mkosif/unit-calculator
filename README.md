@@ -8,10 +8,10 @@ various measurement categories. Whether you're handling metric or imperial syste
 # Preview
 
 <div>
-    <img src="./screenshots/group1.png" width="24%"/>
-    <img src="./screenshots/group2.png" width="24%"/>
-    <img src="./screenshots/group3.png" width="24%"/>
-    <img src="./screenshots/group4.png" width="24%"/>
+    <img src="./screenshots/1.png" width="24%"/>
+    <img src="./screenshots/2.png" width="24%"/>
+    <img src="./screenshots/3.png" width="24%"/>
+    <img src="./screenshots/4.png" width="24%"/>
 </div>
 
 # Use Cases
